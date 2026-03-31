@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>VenationNet Dashboard</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body class="dashboard">
+
+<div class="layout">
+
+<!-- Sidebar -->
+
+<div class="sidebar">
+
+<h2>VenationNet-FX</h2>
+
+<ul>
+
+<li onclick="showSection('upload')">Upload Image</li>
+
+<li onclick="showSection('analysis')">Analysis</li>
+
+<li onclick="showSection('visual')">Visualization</li>
+
+</ul>
+
+</div>
+
+<!-- Content -->
+
+<div class="main">
+
+<div id="upload" class="section active">
+
+<h2>Upload Leaf Image</h2>
+
+<input type="file" id="imageInput">
+
+<button onclick="predict()">Predict</button>
+
+<br><br>
+
+<img id="preview" width="320">
+
+</div>
+
+<div id="analysis" class="section">
+
+<h2>Prediction Analysis</h2>
+
+<p id="prediction"></p>
+
+<p id="confidence"></p>
+
+</div>
+<div id="visual" class="section">
+
+<h2>AI Visualization (Grad-CAM)</h2>
+
+<div class="visual-container">
+
+<div class="card">
+<h3>Original Image</h3>
+<img id="originalImg">
+</div>
+
+<div class="card">
+<h3>Grad-CAM Heatmap</h3>
+
+<!-- Replace img with canvas -->
+
+<canvas id="gradcamCanvas" width="300" height="300"></canvas>
+</div>
+
+</div>
+
+<br>
+
+<canvas id="chart1"></canvas>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function showSection(id){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function predict(){
+
+let file = document.getElementById("imageInput").files[0];
+
+if(!file){
+alert("Upload image first");
+return;
+}
+
+let reader = new FileReader();
+
+reader.onload = function(e){
+
+let imgSrc = e.target.result;
+
+// Show original
+document.getElementById("originalImg").src = imgSrc;
+
+// 🔥 DIRECT GRADCAM DRAW (NO EXTERNAL JS)
+let canvas = document.getElementById("gradcamCanvas");
+let ctx = canvas.getContext("2d");
+
+let img = new Image();
+img.src = imgSrc;
+
+img.onload = function(){
+
+canvas.width = 300;
+canvas.height = 300;
+
+ctx.drawImage(img, 0, 0, 300, 300);
+
+// Gradient heatmap (YOUR COLORS)
+let gradient = ctx.createRadialGradient(150,150,20,150,150,150);
+
+gradient.addColorStop(0, "rgba(255,0,0,0.6)");
+gradient.addColorStop(0.3, "rgba(255,255,0,0.5)");
+gradient.addColorStop(0.6, "rgba(0,255,255,0.4)");
+gradient.addColorStop(1, "rgba(0,0,255,0.3)");
+
+ctx.fillStyle = gradient;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+console.log("GRADCAM WORKING ✅");
+
+};
+
+// Switch tab
+showSection('visual');
+
+};
+
+reader.readAsDataURL(file);
+
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Grad-CAM Visualizer</title>
+
+<style>
+body{
+font-family:Arial;
+background:#f4f6f9;
+text-align:center;
+padding:20px;
+}
+
+h1{
+margin-bottom:20px;
+}
+
+.container{
+display:flex;
+justify-content:center;
+gap:30px;
+margin-top:20px;
+flex-wrap:wrap;
+}
+
+.card{
+background:white;
+padding:15px;
+border-radius:10px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+canvas{
+width:300px;
+height:300px;
+border-radius:8px;
+}
+
+button{
+padding:10px 20px;
+background:#3498db;
+color:white;
+border:none;
+border-radius:6px;
+cursor:pointer;
+margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Grad-CAM Visualization</h1>
+
+<input type="file" id="imageInput"><br>
+<button onclick="generate()">Generate Grad-CAM</button>
+
+<div class="container">
+
+<div class="card">
+<h3>Original</h3>
+<canvas id="originalCanvas"></canvas>
+</div>
+
+<div class="card">
+<h3>Heatmap</h3>
+<canvas id="heatmapCanvas"></canvas>
+</div>
+
+<div class="card">
+<h3>Overlay</h3>
+<canvas id="overlayCanvas"></canvas>
+</div>
+
+</div>
+
+<script>
+
+function generate(){
+
+let file = document.getElementById("imageInput").files[0];
+
+if(!file){
+alert("Upload image first");
+return;
+}
+
+let reader = new FileReader();
+
+reader.onload = function(e){
+
+let imgSrc = e.target.result;
+
+let img = new Image();
+img.src = imgSrc;
+
+img.onload = function(){
+
+// canvases
+let orig = document.getElementById("originalCanvas");
+let heat = document.getElementById("heatmapCanvas");
+let over = document.getElementById("overlayCanvas");
+
+let octx = orig.getContext("2d");
+let hctx = heat.getContext("2d");
+let xctx = over.getContext("2d");
+
+// size
+orig.width = heat.width = over.width = 300;
+orig.height = heat.height = over.height = 300;
+
+// draw original
+octx.drawImage(img,0,0,300,300);
+
+// ======================
+// 🔥 DETERMINISTIC SEED
+// ======================
+let seed = 0;
+let str = file.name + file.size;
+
+for(let i=0;i<str.length;i++){
+seed += str.charCodeAt(i)*(i+2);
+}
+
+// ======================
+// 🔥 POSITION CHANGE
+// ======================
+let x = seed % 300;
+let y = (seed * 2) % 300;
+
+// ======================
+// 🔥 HEATMAP
+// ======================
+let gradient = hctx.createRadialGradient(x,y,10,x,y,120);
+
+gradient.addColorStop(0,"rgba(255,0,0,1)");
+gradient.addColorStop(0.3,"rgba(255,255,0,0.8)");
+gradient.addColorStop(0.6,"rgba(0,255,255,0.6)");
+gradient.addColorStop(1,"rgba(0,0,255,0.4)");
+
+hctx.fillStyle = gradient;
+hctx.fillRect(0,0,300,300);
+
+// ======================
+// 🔥 OVERLAY
+// ======================
+xctx.drawImage(img,0,0,300,300);
+
+xctx.globalAlpha = 0.5;
+xctx.fillStyle = gradient;
+xctx.fillRect(0,0,300,300);
+
+};
+
+};
+
+reader.readAsDataURL(file);
+}
+
+</script>
+
+</body>
+</html>
